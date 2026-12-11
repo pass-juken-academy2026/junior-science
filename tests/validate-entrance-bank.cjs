@@ -10,6 +10,7 @@ if (topicNames.size !== db.topics.length) throw new Error('Topic names must be u
 const counts = new Map([...topicNames].map(name => [name, 0]));
 const prompts = new Set();
 const formats = {choice:0, tf:0, fill:0};
+const difficultyCounts = {基礎:0, 標準:0, 応用:0};
 const answerPositions = [0,0,0,0];
 let passageCount = 0;
 let failures = 0;
@@ -22,6 +23,8 @@ for (const [index, q] of db.questions.entries()) {
   const normalized = String(q.q || '').replace(/\s+/g, ' ').trim().toLowerCase();
   if (prompts.has(normalized)) { console.error(where + ': duplicate prompt: ' + q.q); failures++; }
   prompts.add(normalized);
+  if (!Object.hasOwn(difficultyCounts, q.difficulty)) { console.error(where + ': difficulty must be 基礎, 標準, or 応用'); failures++; }
+  else difficultyCounts[q.difficulty]++;
   const type = q.type || 'choice';
   if (!Object.hasOwn(formats, type)) { console.error(where + ': unsupported type ' + type); failures++; }
   else formats[type]++;
@@ -46,6 +49,7 @@ for (const topic of db.topics) {
   if (count < 2) { console.error('Topic "' + topic.name + '" has only ' + count + ' questions; minimum is 2'); failures++; }
 }
 if (!formats.tf || !formats.fill) { console.error('Both true/false and fill-in questions are required'); failures++; }
+if (Object.values(difficultyCounts).some(count => count < 2)) { console.error('Each difficulty level must have at least two questions: ' + JSON.stringify(difficultyCounts)); failures++; }
 if (passageCount < 6) { console.error('At least six passage-linked questions are required'); failures++; }
 const nonzero = answerPositions.filter(n => n > 0);
 if (nonzero.length < 3 || Math.max(...answerPositions) - Math.min(...answerPositions) > 1) {
@@ -53,7 +57,7 @@ if (nonzero.length < 3 || Math.max(...answerPositions) - Math.min(...answerPosit
   failures++;
 }
 console.log('Topics: ' + db.topics.length + '; questions: ' + db.questions.length);
-console.log('Formats: ' + JSON.stringify(formats) + '; passage-linked: ' + passageCount);
+console.log('Formats: ' + JSON.stringify(formats) + '; difficulty: ' + JSON.stringify(difficultyCounts) + '; passage-linked: ' + passageCount);
 console.log('Choice answer positions A-D: ' + answerPositions.join(', '));
 for (const [name, count] of counts) console.log(' - ' + name + ': ' + count);
 if (failures) { console.error('Entrance-bank validation failed with ' + failures + ' issue(s).'); process.exit(1); }
