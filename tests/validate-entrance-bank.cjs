@@ -8,6 +8,21 @@ if (!Array.isArray(db.questions) || !db.questions.length) throw new Error('DB.qu
 const topicNames = new Set(db.topics.map(t => t.name));
 if (topicNames.size !== db.topics.length) throw new Error('Topic names must be unique');
 const counts = new Map([...topicNames].map(name => [name, 0]));
+const expectedRevisions = [
+  ['酸化マグネシウムを化学式で表すと', 'MgO'],
+  ['電熱線の電力は何Wか', '13.5W'],
+  ['電流計で回路に流れる電流', '電流計を直列につなぐ'],
+  ['距離と時間の関係を表すグラフ', '傾きは大きくなる']
+];
+for (const [promptPart, expectedAnswer] of expectedRevisions) {
+  const question = db.questions.find(item => String(item.q || '').includes(promptPart));
+  const actualAnswer = question?.type === 'fill' ? question.answer : question?.options?.[question.a];
+  if (!question || actualAnswer !== expectedAnswer) {
+    console.error('Question revision regression: ' + promptPart);
+    failures++;
+  }
+}
+
 const prompts = new Set();
 const formats = {choice:0, tf:0, fill:0};
 const difficultyCounts = {基礎:0, 標準:0, 応用:0};
