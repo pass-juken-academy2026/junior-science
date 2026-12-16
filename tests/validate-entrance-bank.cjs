@@ -10,7 +10,7 @@ if (topicNames.size !== db.topics.length) throw new Error('Topic names must be u
 const counts = new Map([...topicNames].map(name => [name, 0]));
 const expectedRevisions = [
   ['酸化マグネシウムを化学式で表すと', 'MgO'],
-  ['電熱線の電力は何Wか', '13.5W'],
+  ['電力量は何Jか', '135J'],
   ['電流計で回路に流れる電流', '電流計を直列につなぐ'],
   ['距離と時間の関係を表すグラフ', '傾きは大きくなる']
 ];
