@@ -48,6 +48,32 @@ for (const oldPrompt of retiredPrompts) {
   }
 }
 
+
+const targetedDistinctnessChecks = [
+  ['容器A〜Cの結果を水温の違いと溶存酸素量の関係として比べるうえで', '水量・測定器・測定時間を同じにしたため'],
+  ['これをkm/hで表すといくらか', '18km/h'],
+  ['水草の量と小動物の数の関係を調べる実験で', '水草の量以外の条件による影響を抑え']
+];
+for (const [promptPart, expectedAnswer] of targetedDistinctnessChecks) {
+  const question = db.questions.find(item => String(item.q || '').includes(promptPart));
+  const actualAnswer = question?.type === 'fill' ? question.answer : question?.options?.[question.a];
+  if (!question || !String(actualAnswer || '').includes(expectedAnswer)) {
+    console.error('Targeted distinctness regression: ' + promptPart);
+    failures++;
+  }
+}
+const retiredSciencePrompts = [
+  '10℃の容器Aと30℃の容器Cを比べると',
+  '30秒で150m進む人が、同じ速さで50秒走ったとき',
+  'この実験から言えることとして最も適切なのはどれか。'
+];
+for (const oldPrompt of retiredSciencePrompts) {
+  if (db.questions.some(item => String(item.q || '').includes(oldPrompt))) {
+    console.error('Retired overlapping prompt remains: ' + oldPrompt);
+    failures++;
+  }
+}
+
 const prompts = new Set();
 const formats = {choice:0, tf:0, fill:0};
 const difficultyCounts = {基礎:0, 標準:0, 応用:0};
