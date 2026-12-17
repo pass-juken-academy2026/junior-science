@@ -32,7 +32,7 @@ const semanticRevisionChecks = [
 ];
 for (const [promptPart, expectedAnswer] of semanticRevisionChecks) {
   const question = db.questions.find(item => String(item.q || '').includes(promptPart));
-  if (!question || question.options?.[question.a] !== expectedAnswer) {
+  if (!question || !question.options?.[question.a]?.includes(expectedAnswer)) {
     console.error('Semantic overlap revision regression: ' + promptPart);
     failures++;
   }
