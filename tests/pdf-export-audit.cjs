@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
  try {
   const page = await browser.newPage();
   await page.goto('http://127.0.0.1:4173/index.html');
+  await page.click('[data-pick]');
   await page.click('[data-tab="6"]');
   await page.click('[data-tab="6"]');
   await page.click('[data-start]');
