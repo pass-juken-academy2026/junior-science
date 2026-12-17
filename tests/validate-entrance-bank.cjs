@@ -8,11 +8,12 @@ if (!Array.isArray(db.questions) || !db.questions.length) throw new Error('DB.qu
 const topicNames = new Set(db.topics.map(t => t.name));
 if (topicNames.size !== db.topics.length) throw new Error('Topic names must be unique');
 const counts = new Map([...topicNames].map(name => [name, 0]));
+let failures = 0;
 const expectedRevisions = [
   ['酸化マグネシウムを化学式で表すと', 'MgO'],
   ['電力量は何Jか', '135J'],
   ['電流計で回路に流れる電流', '電流計を直列につなぐ'],
-  ['距離と時間の関係を表すグラフ', '傾きは大きくなる']
+  ['距離と時間の関係を表すグラフ', '台車は停止している。']
 ];
 for (const [promptPart, expectedAnswer] of expectedRevisions) {
   const question = db.questions.find(item => String(item.q || '').includes(promptPart));
@@ -23,12 +24,35 @@ for (const [promptPart, expectedAnswer] of expectedRevisions) {
   }
 }
 
+const semanticRevisionChecks = [
+  ['水温が10℃から30℃に上がったとき', '約32％'],
+  ['草刈り前に30匹いたバッタ', '40％'],
+  ['水草を明るい場所と暗い場所に置いて観察', '光が当たる条件では、水草の光合成が進み'],
+  ['ある区間が時間の経過に対して水平な直線', '台車は停止している。']
+];
+for (const [promptPart, expectedAnswer] of semanticRevisionChecks) {
+  const question = db.questions.find(item => String(item.q || '').includes(promptPart));
+  if (!question || question.options?.[question.a] !== expectedAnswer) {
+    console.error('Semantic overlap revision regression: ' + promptPart);
+    failures++;
+  }
+}
+const retiredPrompts = [
+  '植物の減少後にバッタとカエルの数が減った記録',
+  'この資料から、水草を減らしたことが小動物減少の原因だと断定できない理由'
+];
+for (const oldPrompt of retiredPrompts) {
+  if (db.questions.some(item => String(item.q || '').includes(oldPrompt))) {
+    console.error('Retired repeated inference prompt remains: ' + oldPrompt);
+    failures++;
+  }
+}
+
 const prompts = new Set();
 const formats = {choice:0, tf:0, fill:0};
 const difficultyCounts = {基礎:0, 標準:0, 応用:0};
 const answerPositions = [0,0,0,0];
 let passageCount = 0;
-let failures = 0;
 for (const [index, q] of db.questions.entries()) {
   const where = 'Question #' + (index + 1);
   if (!q || typeof q !== 'object' || Array.isArray(q)) { console.error(where + ': question must be an object'); failures++; continue; }
