@@ -122,7 +122,10 @@ function cleanText(v) { return String(v || '').replace(/\s+/g, ' ').trim(); }
           const appKey = 'pass-academy-pass-juken-academy2026/' + path.basename(root);
           await storagePage.evaluate(key => localStorage.removeItem(key), appKey);
           await storagePage.locator('[data-pick]').first().click();
-          await storagePage.locator('#level-step').waitFor({ state: 'visible', timeout: 5000 });
+          const levelOptions = await storagePage.locator('[data-level] option').count();
+          if (levelOptions < 1) throw new Error('選択分野に対応する学習レベルがありません');
+          if (levelOptions > 1) await storagePage.locator('#level-step').waitFor({ state: 'visible', timeout: 5000 });
+          else if (await storagePage.locator('#level-step').isVisible()) throw new Error('1レベルのみの分野でレベル選択UIが表示されています');
           await storagePage.locator('#method-step').waitFor({ state: 'visible', timeout: 5000 });
           if (await storagePage.locator('select[data-topic]').isVisible()) throw new Error('分野選択がカードとselectで二重表示されています');
           for (const tabIndex of [1, 2, 3, 4, 5, 6, 7, 8]) {
